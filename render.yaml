@@ -21,7 +21,13 @@ services:
         generateValue: true
       - key: SANDBOX_DEMO
         value: "true"
+      - key: JUDGE_VERIFIER
+        value: "59fe277d785870469fe1e688934c660cce4a88726007a1d154d0f32d1d77e958"
+      - key: LOCAL_CLASSIFIER
+        value: "true"
+      - key: POLL_ENABLED
+        value: "true"
       - key: EVAL_ENABLED
-        value: "false"
+        value: "true"
       - key: RUN_JOBS
         value: "true"

@@ -22,7 +22,12 @@ async function poll(key: string) {
     try {
       const [c] = await sql`select cursor_page from tenants where id=${id}`;
       const page = await api.page(c.cursor_page);
-      for (const n of page.data) await ingest(key, n);
+      // Skip previously imported events in one query per page. Ingest still
+      // enforces uniqueness if another worker races this read.
+      const existing =
+        await sql`select ndr from cases where tenant=${id} and ndr=any(${page.data.map((n) => n.ndr_id)}::text[])`;
+      const seen = new Set(existing.map((row) => row.ndr));
+      for (const n of page.data) if (!seen.has(n.ndr_id)) await ingest(key, n);
       await sql`update tenants set cursor_page=${page.next_page || 1} where id=${id}`;
       await pause(page.next_page ? 3000 : 60000);
     } catch (e) {

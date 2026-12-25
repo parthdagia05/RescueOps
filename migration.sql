@@ -28,3 +28,4 @@ begin
 end $$;
 create or replace trigger immutable before update on actions for each row execute function protect_ledger();
 alter table permits drop constraint if exists permits_tenant_fkey;
+create index if not exists usage_case_idx on usage_log(cid);

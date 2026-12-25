@@ -2,6 +2,18 @@
 
 A chat and operations desk for failed COD deliveries. One Hono service handles operator, customer and evaluator traffic. React polls PostgreSQL-backed state. A worker ingests NDRs and runs reminders and interrupted writes. Every TMS mutation goes through a committed ledger. The desk separates booking, address correction, pending payment, return and opt-out from verified delivery.
 
+## Judge walkthrough
+
+[Open RescueOps](https://rescueops-desk.onrender.com/) · [Check database health](https://rescueops-desk.onrender.com/health) · [View the replay report](docs/classifier-replay.md)
+
+Allow up to a minute for the free service to wake. Sign in as **judge** using the password in the private submission. The review desk has a separate sandbox tenant shared by reviewers. Use synthetic information only.
+
+1. Click **New case** and open the customer chat using ↗ next to **Take over**.
+2. Try “please try again later” and inspect the local classifier event in the desk. Select **Pick time**, choose a date and slot and send the draft. Reply **Yes** to the confirmation question.
+3. Return to the desk. Check the timeline and verified TMS action. Try **Take over** in a fresh case to send a manual reply. Open **Overview** for outcomes and costs.
+
+The hosted demo runs a multilingual TF-IDF nearest-neighbour classifier on the server. It compares word and character features with a small hand-written index and abstains on weak or close matches. It helps choose clarification questions. Policy checks control writes. The [optional language model](docs/model-replay.md) was tested separately. No external inference service is required by the hosted demo.
+
 ## Run with Docker
 
 Use Node 26 for host development. For Compose, copy .env.example to .env with permissions 600. Set POSTGRES_PASSWORD to random hex, DATA_KEY to 32 random bytes encoded as 64 hex characters, OPS_PASSWORD to another strong random secret and TMS_KEY to a private **sandbox** tenant key. Use a password manager or redirect generated values directly into the private file. Keep DATA_KEY stable across restarts. Compose derives DATABASE_URL internally.
@@ -40,7 +52,7 @@ The example blocks payment conversion. Reminder and subsequent escalation interv
 Use an isolated database. Tests persist synthetic rows under separate tenant fingerprints. Never run tests against production.
 
 * npm test exercises policy, transactions, timeouts, retries, lost writes, takeover and suppression.
-* npm run eval -- /private/path/sample_conversations.jsonl runs all labeled conversations. Append --dev for the first 240 or --model for configured inference. Private data is excluded from source control.
+* npm run eval -- /private/path/sample_conversations.jsonl runs all labeled conversations. Append --dev for the first 240, --local for the hosted classifier or --model for configured inference. Private data is excluded from source control.
 * node --import tsx tests/live.ts creates and mutates five synthetic sandbox NDRs. Requires an evaluation-enabled APP_URL. Each run creates a new isolated tenant. To populate a fresh desk tenant use LIVE_USE_DESK=true and CASE_LIMIT=4. Reserve STOP for a separate tenant because synthetic records can share a phone. Defaults to loopback.
 * node --import tsx tests/browser.ts requires Chrome, the matching operations credentials and a populated desk. It writes a private screenshot under .private. Create that directory with mode 700 first.
 
