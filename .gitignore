@@ -1,0 +1,11 @@
+.private/
+.env*
+!.env.example
+node_modules/
+dist/
+*.log
+*.gguf
+*.zip
+*.jsonl
+*.pem
+.DS_Store

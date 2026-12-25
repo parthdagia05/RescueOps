@@ -1,0 +1,32 @@
+{
+  "name": "rescue-ops",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx server.ts",
+    "worker": "tsx worker.ts",
+    "build": "tsc --noEmit && vite build",
+    "test": "tsx --test --test-concurrency=1 tests/*.test.ts",
+    "eval": "tsx tests/replay.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.2.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^5.0.5",
+    "lucide-react": "^1.96.0",
+    "postgres": "^4.3.0",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1"
+  }
+}
