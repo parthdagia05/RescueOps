@@ -50,6 +50,9 @@ test("separate HTTP tenant, brand veto, disabled evaluator and authenticated ope
         headers,
         body: JSON.stringify(body),
       });
+    const chat = await (await fetch(url + "/api/chat/" + mine)).json();
+    assert.deepEqual(chat.dates, []);
+    assert.equal(chat.lang, "en");
     assert.equal((await post("/api/eval/conversations", {})).status, 404);
     assert.equal((await fetch(url + "/api/ops/inbox")).status, 401);
     assert.equal(

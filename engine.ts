@@ -1,6 +1,6 @@
 import { env, hash, log, open, seal, side, sql, tenant, type Tx } from "./db";
 import { category, Fault, Tms, verified, type Ndr } from "./tms";
-import { decide, language, stop, valid, type Memory } from "./policy";
+import { day, decide, language, stop, valid, type Memory } from "./policy";
 import { say } from "./copy";
 import { infer } from "./model";
 const config = JSON.parse(env.BRANDS || "{}");
@@ -13,6 +13,20 @@ const rules = (brand: string) => ({
   escalate: 30,
   ...config[brand],
 });
+export function deliveryDates(
+  brand: string,
+  status: string,
+  human: boolean,
+  now = Date.now(),
+) {
+  if (
+    human ||
+    !["waiting", "clarifying", "confirming"].includes(status) ||
+    !rules(brand).actions.includes("reattempt")
+  )
+    return [];
+  return [0, 1, 2, 3].map((n) => day(n, now)).filter((d) => valid(d, now));
+}
 export const client = { create: (key: string) => new Tms(key) };
 export const messages = (text?: string) => (text ? [{ text }] : []);
 async function lock(t: Tx, id: string) {

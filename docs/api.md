@@ -24,7 +24,7 @@ Returns 200 with messages in the same format after applicable writes. An empty l
 
 ## Chat and desk
 
-GET /chat/{id} opens the customer view. GET /api/chat/{id} returns brand, status and messages. POST there with text uses the same engine. Access to this URL grants the customer role. Avoid sharing links outside a controlled test.
+GET /chat/{id} opens the customer view. GET /api/chat/{id} returns brand, status, lang, dates and messages. The dates array contains eligible IST dates for a reattempt request. An empty array hides the picker. The server rechecks the date on confirmation. POST there with text uses the same engine. Access to this URL grants the customer role. Avoid sharing links outside a controlled test.
 
 Basic credentials protect / and /api/ops/*. GET inbox returns the configured tenant queue. POST import with awb pulls from that tenant. GET case/{id} returns decrypted state, evidence and chronological history only for that tenant. POST case/{id} accepts op take, release, send (include text), or approve (include actionId of a pending manual instruction). An operator cannot submit arbitrary TMS payloads.
 

@@ -7,7 +7,7 @@ import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db, history, env, hash, migrate, open, sql } from "./db";
-import { desk, receive, start, reconcile } from "./engine";
+import { deliveryDates, desk, receive, start, reconcile } from "./engine";
 import { category } from "./tms";
 await migrate();
 const app = new Hono();
@@ -128,10 +128,14 @@ async function timeline(id: string) {
 }
 app.get("/api/chat/:id", async (c) => {
   const id = uuid.parse(c.req.param("id"));
-  const [row] = await sql`select brand,status from cases where id=${id}`;
+  const [row] =
+    await sql`select brand,status,lang,human from cases where id=${id}`;
   if (!row) return c.notFound();
   return c.json({
-    ...row,
+    brand: row.brand,
+    status: row.status,
+    lang: row.lang,
+    dates: deliveryDates(row.brand, row.status, row.human),
     messages: (await timeline(id)).filter((x) => x.event === "message"),
   });
 });

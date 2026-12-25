@@ -1,7 +1,7 @@
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
 import { sql, side, migrate, seal, env } from "../db";
-import { receive, desk, dispatch, timer } from "../engine";
+import { deliveryDates, receive, desk, dispatch, timer } from "../engine";
 import { mask } from "../model";
 import { day, decide, stop } from "../policy";
 import { Fake } from "./fake";
@@ -230,4 +230,43 @@ test("handoff after reminder and no reminder on customer reply", async () => {
     (await sql`select due from cases where id=${other}`)[0].due,
     null,
   );
+});
+
+test("delivery choices follow IST, skip Sundays and respect case ownership", () => {
+  const saturday = Date.parse("2026-12-25T18:30:00Z");
+  assert.deepEqual(deliveryDates("Test", "waiting", false, saturday), [
+    "2026-12-26",
+    "2026-12-28",
+    "2026-12-29",
+  ]);
+  assert.deepEqual(deliveryDates("Test", "waiting", true, saturday), []);
+  for (const status of [
+    "resolved",
+    "review",
+    "opted out",
+    "executing",
+    "closed",
+  ])
+    assert.deepEqual(deliveryDates("Test", status, false, saturday), []);
+});
+test("slot questions in all four languages require confirmation", async () => {
+  for (const [lang, slot, yes] of [
+    ["en", "evening", "yes"],
+    ["hi", "शाम", "हाँ"],
+    ["ta", "மாலை", "ஆம்"],
+    ["hinglish", "shaam", "haan"],
+  ]) {
+    const fake = new Fake(),
+      id = await fake.begin(lang);
+    await receive(id, next + " " + slot + "?");
+    assert.equal(fake.writes.length, 0);
+    assert.equal(
+      (await sql`select status from cases where id=${id}`)[0].status,
+      "confirming",
+    );
+    await receive(id, yes);
+    assert.equal(fake.writes.length, 1);
+    assert.equal(fake.state.next_attempt.date, next);
+    assert.equal(fake.state.next_attempt.slot, "evening");
+  }
 });
