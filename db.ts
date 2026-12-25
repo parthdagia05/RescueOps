@@ -11,6 +11,13 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { pgTable, text, uuid, timestamp, bigserial } from "drizzle-orm/pg-core";
 if (existsSync(".env")) loadEnvFile();
 export const env = process.env;
+// Render generates 256-bit secrets in base64. Preserve existing hex keys.
+if (!env.DATA_KEY && env.DATA_KEY_BASE64) {
+  const raw = Buffer.from(env.DATA_KEY_BASE64, "base64");
+  if (raw.length !== 32 || raw.toString("base64") !== env.DATA_KEY_BASE64)
+    throw Error("Invalid DATA_KEY_BASE64");
+  env.DATA_KEY = raw.toString("hex");
+}
 if (!/^[a-f0-9]{64}$/i.test(env.DATA_KEY || "")) throw Error("Set DATA_KEY");
 const key = Buffer.from(env.DATA_KEY!, "hex");
 export const hash = (s: string) =>

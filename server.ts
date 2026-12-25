@@ -10,6 +10,15 @@ import { db, history, env, hash, migrate, open, sql } from "./db";
 import { deliveryDates, desk, receive, start, reconcile } from "./engine";
 import { category } from "./tms";
 await migrate();
+if (env.SANDBOX_DEMO === "true") {
+  if (env.TMS_KEY || !env.OPS_PASSWORD)
+    throw Error("Demo requires its own tenant and desk password");
+  const { demoKey, seedDemo } = await import("./demo");
+  env.TMS_KEY = await demoKey();
+  void seedDemo(env.TMS_KEY).catch(() =>
+    console.warn("Sandbox examples unavailable"),
+  );
+}
 const app = new Hono();
 const tid = hash(env.TMS_KEY || "");
 const uuid = z.uuid(),
