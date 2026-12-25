@@ -302,6 +302,7 @@ function Desk() {
     [overview, show] = useState(false),
     [search, find] = useState(""),
     [filters, filter] = useState<Row>({}),
+    [adding, setAdding] = useState(false),
     [expanded, toggle] = useState(false),
     [offset, page] = useState(0),
     [age, sort] = useState(false),
@@ -368,7 +369,7 @@ function Desk() {
         <small>
           {data.error ? "Offline" : data.rows ? "●  Live · IST" : "Connecting…"}
         </small>
-        <i>OP</i>
+        <i>{data.reviewer ? "JR" : "OP"}</i>
       </nav>
       {(error || data.error || detail.error) && (
         <strong onClick={() => warn("")}>
@@ -386,25 +387,50 @@ function Desk() {
               </h2>
               <button
                 className="soft"
-                title="Import from TMS"
+                disabled={adding}
+                title={
+                  data.reviewer
+                    ? "Open a new synthetic shipment"
+                    : "Import from TMS"
+                }
                 onClick={async () => {
-                  const awb = prompt("Import shipment by AWB")?.trim();
-                  if (!awb) return;
+                  const awb = data.reviewer
+                    ? ""
+                    : prompt("Import shipment by AWB")?.trim();
+                  if (!data.reviewer && !awb) return;
+                  setAdding(true);
+                  warn("");
                   try {
-                    const x = await api("ops/import", { awb });
+                    const x = data.reviewer
+                      ? await api("ops/example", {})
+                      : await api("ops/import", { awb });
+                    page(0);
+                    view("chat");
                     select(x.conversation_id);
                     filter({});
                     find("");
                     reload();
                   } catch {
-                    warn("Could not import shipment. Check the AWB.");
+                    warn(
+                      data.reviewer
+                        ? "Could not open a fresh case. Try again shortly."
+                        : "Could not import shipment. Check the AWB.",
+                    );
+                  } finally {
+                    setAdding(false);
                   }
                 }}
               >
                 <Plus />
-                Import
+                {adding ? "Opening…" : data.reviewer ? "New case" : "Import"}
               </button>
             </header>
+            {data.reviewer && (
+              <div className="reviewHelp">
+                Synthetic cases only. Choose <b>New case</b>, then open customer
+                chat with the ↗ arrow beside Take over.
+              </div>
+            )}
             <div className="tools">
               <label>
                 <Search />

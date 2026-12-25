@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { HTTPException } from "hono/http-exception";
 import { Hono } from "hono";
 import { serve } from "@hono/node-server";
@@ -19,13 +20,14 @@ if (env.SANDBOX_DEMO === "true") {
     console.warn("Sandbox examples unavailable"),
   );
 }
-const app = new Hono();
-const tid = hash(env.TMS_KEY || "");
+const app = new Hono<{ Variables: { reviewer: boolean; deskKey: string } }>();
 const uuid = z.uuid(),
   awb = z.string().regex(/^[\w-]{1,80}$/),
   message = z.string().trim().min(1).max(1500);
 app.onError((e, c) => {
   if (e instanceof HTTPException) return e.getResponse();
+  if (e instanceof z.ZodError || e instanceof SyntaxError)
+    return c.json({ error: "invalid request" }, 400);
   const code = category(e);
   return c.json(
     { error: code },
@@ -56,6 +58,17 @@ app.get("/health", async (c) => {
   return c.json({ ok: true });
 });
 if (env.EVAL_ENABLED === "true") {
+  // Bound unauthenticated evaluation traffic on this single-instance sandbox.
+  let windowStart = Date.now(),
+    requests = 0;
+  app.use("/api/eval/*", async (c, next) => {
+    if (Date.now() - windowStart >= 60000) {
+      windowStart = Date.now();
+      requests = 0;
+    }
+    if (++requests > 180) return c.json({ error: "retry later" }, 429);
+    await next();
+  });
   app.post("/api/eval/conversations", async (c) => {
     const b = z
       .object({ awb, tms_api_key: z.string().min(1).max(512) })
@@ -72,21 +85,62 @@ if (env.EVAL_ENABLED === "true") {
   );
 }
 if (env.OPS_PASSWORD && env.TMS_KEY) {
-  const auth = basicAuth({ username: "ops", password: env.OPS_PASSWORD });
+  const digest = (text: string) => createHash("sha256").update(text).digest();
+  const ops = digest(env.OPS_PASSWORD);
+  const reviewer =
+    env.SANDBOX_DEMO === "true" &&
+    env.RENDER_SERVICE_ID &&
+    /^[a-f0-9]{64}$/.test(env.JUDGE_VERIFIER || "")
+      ? Buffer.from(env.JUDGE_VERIFIER!, "hex")
+      : null;
+  const auth = basicAuth({
+    verifyUser(username, password) {
+      if (username === "ops") return timingSafeEqual(ops, digest(password));
+      return (
+        username === "judge" &&
+        !!reviewer &&
+        timingSafeEqual(
+          reviewer,
+          digest(env.RENDER_SERVICE_ID + ":" + password),
+        )
+      );
+    },
+    onAuthSuccess(c, username) {
+      c.set("reviewer", username === "judge");
+    },
+  });
+
   app.use("/", auth);
   app.use("/api/ops/*", auth);
-  app.post("/api/ops/import", async (c) =>
-    c.json(await start(env.TMS_KEY!, awb.parse((await c.req.json<any>()).awb))),
-  );
+  app.use("/api/ops/*", async (c, next) => {
+    c.set(
+      "deskKey",
+      c.get("reviewer")
+        ? await (await import("./demo")).judgeKey()
+        : env.TMS_KEY!,
+    );
+    await next();
+  });
+  app.post("/api/ops/example", async (c) => {
+    if (!c.get("reviewer")) return c.notFound();
+    return c.json(await (await import("./demo")).nextExample(c.get("deskKey")));
+  });
+  app.post("/api/ops/import", async (c) => {
+    if (c.get("reviewer")) return c.notFound();
+    return c.json(
+      await start(c.get("deskKey"), awb.parse((await c.req.json<any>()).awb)),
+    );
+  });
   app.get("/api/ops/inbox", async (c) => {
     const rows =
       await sql`select id,awb,brand,reason,lang,status,human,started,attempted,finished,reminded,
  (select count(*)::int from history where cid=id and event='message' and actor<>'customer') outbound,
  (select coalesce(sum(cost),0) from usage_log where cid=id) cost,
  (select json_agg(json_build_object('kind',kind,'status',a.status)) from actions a where cid=cases.id) actions
- from cases where tenant=${tid} order by started desc`;
+ from cases where tenant=${hash(c.get("deskKey"))} order by started desc`;
     return c.json({
       rows,
+      reviewer: c.get("reviewer"),
       rate: Number(env.MESSAGE_INR || 0),
       conversion: Number(env.CONVERSION || 0),
     });
@@ -94,7 +148,7 @@ if (env.OPS_PASSWORD && env.TMS_KEY) {
   app.use("/api/ops/case/:id", async (c, next) => {
     if (
       !(
-        await sql`select 1 from cases where id=${uuid.parse(c.req.param("id"))} and tenant=${tid}`
+        await sql`select 1 from cases where id=${uuid.parse(c.req.param("id"))} and tenant=${hash(c.get("deskKey"))}`
       ).length
     )
       return c.notFound();
@@ -103,7 +157,7 @@ if (env.OPS_PASSWORD && env.TMS_KEY) {
   app.get("/api/ops/case/:id", async (c) => {
     const id = c.req.param("id");
     const [row] =
-      await sql`select data from cases where id=${id} and tenant=${tid}`;
+      await sql`select data from cases where id=${id} and tenant=${hash(c.get("deskKey"))}`;
     const actions =
       await sql`select id,kind,payload,status,revision,attempts,error,evidence,created from actions where cid=${id} order by created`;
     return c.json({

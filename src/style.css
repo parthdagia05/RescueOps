@@ -527,3 +527,12 @@ strong {
 .slotPicker > div {
   margin-bottom: 8px;
 }
+.reviewHelp {
+  margin: 0 16px 12px;
+  padding: 10px 12px;
+  color: #22564e;
+  background: #edf7f4;
+  font-size: 13px;
+  border-radius: 9px;
+  line-height: 1.5;
+}
