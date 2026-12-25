@@ -1,0 +1,27 @@
+databases:
+  - name: rescueops-db
+    plan: free
+    region: singapore
+    ipAllowList: []
+services:
+  - type: web
+    name: rescueops-desk
+    runtime: docker
+    region: singapore
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: rescueops-db
+          property: connectionString
+      - key: DATA_KEY
+        sync: false
+      - key: OPS_PASSWORD
+        generateValue: true
+      - key: TMS_KEY
+        sync: false
+      - key: EVAL_ENABLED
+        value: "true"
+      - key: RUN_JOBS
+        value: "true"

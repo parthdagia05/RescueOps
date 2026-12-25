@@ -1,0 +1,9 @@
+*
+!package.json
+!package-lock.json
+!index.html
+!tsconfig.json
+!*.ts
+!src
+!src/**
+!migration.sql

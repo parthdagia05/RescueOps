@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: rescue
+      POSTGRES_DB: rescue
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - rescue:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rescue"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  web:
+    build: .
+    env_file: .env
+    environment:
+      PG_SOCKET: ""
+      PGPORT: "5432"
+      HOST: 0.0.0.0
+      DATABASE_URL: postgres://rescue:${POSTGRES_PASSWORD}@db:5432/rescue
+    depends_on:
+      db:
+        condition: service_healthy
+    ports: ["127.0.0.1:${WEB_PORT:-3100}:3100"]
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3100/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 10
+    restart: unless-stopped
+  worker:
+    build: .
+    command: ["node","--import","tsx","worker.ts"]
+    env_file: .env
+    environment:
+      PG_SOCKET: ""
+      PGPORT: "5432"
+      DATABASE_URL: postgres://rescue:${POSTGRES_PASSWORD}@db:5432/rescue
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  rescue:
