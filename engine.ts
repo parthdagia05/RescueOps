@@ -254,7 +254,9 @@ export async function receive(id: string, raw: string) {
         id,
         "model",
         hint
-          ? "Intent · " + hint.intent + (hint.ambiguous ? " · ambiguous" : "")
+          ? (model.local ? "Local classifier · " : "Intent · ") +
+              hint.intent +
+              (hint.ambiguous ? " · ambiguous" : "")
           : "Invalid interpretation · local policy",
       );
     }

@@ -4,6 +4,8 @@ import { receive, timer } from "../engine";
 import { Fake } from "./fake";
 import { day } from "../policy";
 await migrate();
+const local = process.argv.includes("--local");
+env.LOCAL_CLASSIFIER = local ? "true" : "false";
 const hybrid = process.argv.includes("--model");
 if (!hybrid) env.MODEL_URL = "";
 let invalid = 0,
@@ -143,7 +145,7 @@ const group = (k: string) =>
 const times = rows.map((r) => r.elapsed).sort((a, b) => a - b);
 const report = `# Local replay
 
-${count("ok")}/${rows.length} outcome and required fields. Endpoint (including correct abstention) ${count("endpoint")}, payload or abstention ${count("payload")}. Wrong writes ${count("wrong")}, duplicates ${count("duplicate")}, invalid PIN missed ${count("badPin")}, replies after STOP ${count("afterStop")}. Final locale match ${count("lang")}. Cases with Hindi/Tamil script mismatch ${count("wrongScript")}. Cases with more than one question ${count("extra")} (review proxy). Median ${times[Math.floor(times.length * 0.5)].toFixed(1)} ms, p95 ${times[Math.floor(times.length * 0.95)].toFixed(1)} ms per dialog after opening, local DB and simulated HTTP. ${hybrid ? "Model enabled" : "Model disabled"}. Reported calls ${calls}, rejected interpretations ${invalid}, input tokens ${input}, output tokens ${output}, configured spend ₹${cost.toFixed(4)}.
+${count("ok")}/${rows.length} outcome and required fields. Endpoint (including correct abstention) ${count("endpoint")}, payload or abstention ${count("payload")}. Wrong writes ${count("wrong")}, duplicates ${count("duplicate")}, invalid PIN missed ${count("badPin")}, replies after STOP ${count("afterStop")}. Final locale match ${count("lang")}. Cases with Hindi/Tamil script mismatch ${count("wrongScript")}. Cases with more than one question ${count("extra")} (review proxy). Median ${times[Math.floor(times.length * 0.5)].toFixed(1)} ms, p95 ${times[Math.floor(times.length * 0.95)].toFixed(1)} ms per dialog after opening, local DB and simulated HTTP. ${local ? "Local classifier enabled" : hybrid ? "Model enabled" : "Model disabled"}. Reported calls ${calls}, rejected interpretations ${invalid}, input tokens ${input}, output tokens ${output}, configured spend ₹${cost.toFixed(4)}.
 
 |Slice|Pass|Cases|
 |---|---:|---:|
@@ -153,7 +155,11 @@ Gold supplies outcomes and required fields. City comes from shipment. Clock fixe
 `;
 if (!dev) {
   writeFileSync(
-    hybrid ? "docs/model-replay.md" : "docs/evaluation-report.md",
+    local
+      ? "docs/classifier-replay.md"
+      : hybrid
+        ? "docs/model-replay.md"
+        : "docs/evaluation-report.md",
     report,
   );
   await sql`insert into evaluations(report) values(${JSON.stringify({ report })})`;

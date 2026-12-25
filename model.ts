@@ -1,3 +1,4 @@
+import { classify } from "./classifier";
 import { z } from "zod";
 import { env } from "./db";
 const output = z.strictObject({
@@ -36,7 +37,11 @@ export function mask(s: string) {
     .slice(0, 400);
 }
 export async function infer(s: string) {
-  if (!env.MODEL_URL || !env.MODEL_NAME) return;
+  if (!env.MODEL_URL || !env.MODEL_NAME) {
+    if (env.LOCAL_CLASSIFIER === "true")
+      return { hint: classify(s), input: 0, tokens: 0, local: true };
+    return;
+  }
   try {
     const r = await fetch(env.MODEL_URL, {
       method: "POST",
@@ -77,6 +82,7 @@ export async function infer(s: string) {
     }
     return {
       hint,
+      local: false,
       input: Number(j.usage?.prompt_tokens || 0),
       tokens: Number(j.usage?.completion_tokens || 0),
     };

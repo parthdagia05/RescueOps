@@ -299,6 +299,8 @@ export async function decide(
       ? "date"
       : hint?.intent === "address"
         ? "ADDRESS_ISSUE"
-        : "redirect",
+        : hint?.intent === "payment" && m.mode === "COD"
+          ? "COD_NOT_READY"
+          : "redirect",
   );
 }
