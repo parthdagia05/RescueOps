@@ -31,7 +31,7 @@ For local development use a dedicated empty PostgreSQL 17 database and set DATAB
 
 Open an active customer thread and choose **Pick time**. Select a date and a time of day, review the draft and tap Send. The assistant asks for confirmation before booking. Dates follow IST and exclude Sundays. These are request options, with no guarantee of courier capacity.
 
-**Listen** reads the last support reply using a local device voice. **Speak** starts on-device dictation with an installed speech pack and microphone permission. Review or edit the transcript before sending. Audio stays on the device. The app has no cloud speech fallback. Use HTTPS or localhost. Hindi and Tamil use their respective locales. English and Hinglish use English speech support, so mixed-language accuracy may vary. Typing and slot selection work without speech support.
+**Listen** reads the last support reply using a local device voice. **Speak** starts on-device dictation with an installed speech pack and microphone permission. Where the browser offers a language pack, opt in to download it and tap Speak again. Review or edit the transcript before sending. Audio stays on the device. The app has no cloud speech fallback. Use HTTPS or localhost. Hindi and Tamil use their respective locales. English and Hinglish use English speech support, so mixed-language accuracy may vary. Typing and slot selection work without speech support.
 
 Run `npm run build` and `node --import tsx tests/chat-browser.ts` with Chrome installed for a mobile test using simulated speech and HTTP responses.
 

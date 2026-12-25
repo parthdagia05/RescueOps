@@ -13,6 +13,10 @@ type Recognition = {
 };
 type Recognizer = {
   new (): Recognition;
+  install?(options: {
+    langs: string[];
+    processLocally: true;
+  }): Promise<boolean>;
   available?(options: {
     langs: string[];
     processLocally: true;
@@ -31,6 +35,8 @@ const labels: Record<string, string[]> = {
     "Cancel",
     "Review your message before sending.",
     "Voice unavailable on this device. Type your reply.",
+    "Download offline speech",
+    "Ready. Tap Speak.",
   ],
   hi: [
     "समय चुनें",
@@ -39,6 +45,8 @@ const labels: Record<string, string[]> = {
     "रोकें",
     "भेजने से पहले जाँच लें।",
     "इस डिवाइस पर आवाज़ उपलब्ध नहीं है। जवाब लिखें।",
+    "ऑफ़लाइन स्पीच डाउनलोड करें",
+    "तैयार है। बोलें दबाएँ।",
   ],
   ta: [
     "நேரம்",
@@ -47,6 +55,8 @@ const labels: Record<string, string[]> = {
     "நிறுத்து",
     "அனுப்பும் முன் சரிபார்க்கவும்.",
     "குரல் வசதி இல்லை. பதிலைத் தட்டச்சு செய்யவும்.",
+    "குரல் தொகுப்பைப் பதிவிறக்கவும்",
+    "தயார். பேச அழுத்தவும்.",
   ],
   hinglish: [
     "Slot chunein",
@@ -55,6 +65,8 @@ const labels: Record<string, string[]> = {
     "Rokein",
     "Bhejne se pehle check karein.",
     "Voice available nahi hai. Reply type karein.",
+    "Offline speech download karein",
+    "Ready. Bolein dabayein.",
   ],
 };
 export function ChatTools({
@@ -76,15 +88,36 @@ export function ChatTools({
   listening: boolean;
   listen: (v: boolean) => void;
 }) {
-  const [pick, hear, speak, cancel, review, unavailable] =
+  const [pick, hear, speak, cancel, review, unavailable, download, installed] =
     labels[lang] || labels.en;
   const locale = lang === "hi" ? "hi-IN" : lang === "ta" ? "ta-IN" : "en-IN";
   const [open, toggle] = useState(false),
     [date, select] = useState(""),
     [note, info] = useState(""),
+    [pack, offer] = useState(""),
+    [installing, setInstalling] = useState(false),
     [playing, play] = useState(false);
   const mic = useRef<Recognition | null>(null),
     audio = useRef<SpeechSynthesisUtterance | null>(null);
+  const generation = useRef(0);
+  async function installPack() {
+    if (!pack || !Recognizer?.install || installing) return;
+    const current = generation.current;
+    setInstalling(true);
+    let success = false;
+    try {
+      success = await Recognizer.install({
+        langs: [pack],
+        processLocally: true,
+      });
+    } catch {
+      /* The browser can deny the download. */
+    }
+    if (current !== generation.current) return;
+    setInstalling(false);
+    offer("");
+    info(success ? installed : unavailable);
+  }
   function stopAudio() {
     if (audio.current) {
       audio.current = null;
@@ -100,6 +133,9 @@ export function ChatTools({
   }
   useEffect(() => {
     function reset() {
+      generation.current++;
+      offer("");
+      setInstalling(false);
       stopMic();
       stopAudio();
       info("");
@@ -108,6 +144,7 @@ export function ChatTools({
     function hide() {
       if (document.hidden) reset();
     }
+    window.speechSynthesis?.getVoices();
     document.addEventListener("visibilitychange", hide);
     return () => {
       document.removeEventListener("visibilitychange", hide);
@@ -141,6 +178,7 @@ export function ChatTools({
     stopAudio();
     info("");
     toggle(false);
+    offer("");
     if (!Recognizer?.available) return info(unavailable);
     let session: Recognition | undefined;
     try {
@@ -150,7 +188,8 @@ export function ChatTools({
       session.processLocally = true;
       mic.current = session;
       listen(true);
-      let ready = false;
+      let ready = false,
+        downloadable = "";
       for (const langCode of locale === "en-IN"
         ? [locale, "en-US"]
         : [locale]) {
@@ -159,6 +198,7 @@ export function ChatTools({
           processLocally: true,
         });
         if (mic.current !== session) return;
+        if (state === "downloadable" && !downloadable) downloadable = langCode;
         if (state === "available") {
           session.lang = langCode;
           ready = true;
@@ -167,7 +207,8 @@ export function ChatTools({
       }
       if (!ready) {
         stopMic();
-        info(unavailable);
+        if (downloadable && Recognizer.install) offer(downloadable);
+        else info(unavailable);
         return;
       }
       session.onresult = (e) => {
@@ -257,7 +298,7 @@ export function ChatTools({
           </button>
         )}
         <button
-          disabled={busy || !!draft}
+          disabled={busy || !!draft || installing}
           aria-pressed={listening}
           onClick={dictate}
         >
@@ -265,6 +306,14 @@ export function ChatTools({
           {listening ? cancel : speak}
         </button>
       </div>
+      {pack && !draft && !open && (
+        <div>
+          <button disabled={installing} onClick={installPack}>
+            {download} · {pack}
+            {installing ? " …" : ""}
+          </button>
+        </div>
+      )}
       <small role="status">{note === review && !draft ? "" : note}</small>
     </section>
   );

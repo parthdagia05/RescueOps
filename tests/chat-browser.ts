@@ -35,10 +35,18 @@ try {
     w.__name = (value: unknown) => value;
     w.SpeechRecognition = class {
       processLocally = false;
+      static install = async (opts: any) => {
+        w.download = opts.langs[0];
+        return true;
+      };
       static available = async (opts: any) =>
-        opts.processLocally && opts.langs[0] === "hi-IN" && !w.offlineMissing
-          ? "available"
-          : "unavailable";
+        w.downloadable
+          ? "downloadable"
+          : opts.processLocally &&
+              opts.langs[0] === "hi-IN" &&
+              !w.offlineMissing
+            ? "available"
+            : "unavailable";
       start() {
         if (!this.processLocally) throw Error("remote");
         w.mic = this;
@@ -86,6 +94,17 @@ try {
   });
   await click("बोलें");
   await page.getByText(/उपलब्ध नहीं/).waitFor();
+  await page.evaluate(() => {
+    (window as any).downloadable = true;
+  });
+  await click("बोलें");
+  const install = page.getByRole("button", { name: /डाउनलोड/ });
+  await install.waitFor();
+  assert.equal(await page.evaluate(() => (window as any).download), undefined);
+  await install.click();
+  await page.getByText(/तैयार है/).waitFor();
+  assert.equal(await page.evaluate(() => (window as any).download), "hi-IN");
+  assert.equal(await input.inputValue(), "");
   await click("समय चुनें");
   assert.ok(
     await page.evaluate(
