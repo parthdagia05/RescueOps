@@ -50,4 +50,4 @@ Read [discovery](docs/discovery.md), [data census](docs/dataset-analysis.md), [T
 
 Pilot only. A posted message does not establish receipt. No external customer channel or final delivery feed is connected. Do not use these results as a realized rescue rate.
 
-For a quick free hosted trial, import render.yaml as a Blueprint and see the [free-tier constraints](docs/deployment.md). The repository contains no model weights, sandbox secrets or raw pilot pack.
+[Deploy a free Render demo](https://render.com/deploy?repo=https://github.com/parthdagia05/RescueOps) with a fresh sandbox tenant and up to six sample cases. See [login instructions and free-tier limits](docs/deployment.md). The repository contains no model weights, sandbox secrets or raw pilot pack.

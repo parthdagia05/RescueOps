@@ -15,13 +15,13 @@ services:
         fromDatabase:
           name: rescueops-db
           property: connectionString
-      - key: DATA_KEY
-        sync: false
+      - key: DATA_KEY_BASE64
+        generateValue: true
       - key: OPS_PASSWORD
         generateValue: true
-      - key: TMS_KEY
-        sync: false
-      - key: EVAL_ENABLED
+      - key: SANDBOX_DEMO
         value: "true"
+      - key: EVAL_ENABLED
+        value: "false"
       - key: RUN_JOBS
         value: "true"
