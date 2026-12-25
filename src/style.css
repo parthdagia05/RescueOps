@@ -498,3 +498,32 @@ strong {
     gap: 8px;
   }
 }
+.chatTools {
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+}
+.chatTools div:not(.slotPicker) {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.chatTools button {
+  font-size: 13px;
+  padding: 8px;
+  gap: 4px;
+  color: var(--teal);
+  background: #edf7f4;
+  min-height: 40px;
+}
+.chatTools button[aria-pressed="true"],
+.chatTools button[aria-expanded="true"] {
+  background: var(--teal);
+  color: white;
+}
+.chatTools small {
+  text-align: center;
+}
+.slotPicker > div {
+  margin-bottom: 8px;
+}

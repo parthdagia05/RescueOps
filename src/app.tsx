@@ -22,6 +22,7 @@ import {
   History,
 } from "lucide-react";
 import "./style.css";
+import { ChatTools } from "./ChatTools";
 type Row = Record<string, any>;
 const reasons: Record<string, string> = {
   ADDRESS_ISSUE: "Address issue",
@@ -95,6 +96,8 @@ function useFeed(path: string) {
 function Chat({
   id,
   customer = false,
+  lang,
+  dates,
   manual = false,
   blocked = false,
   items,
@@ -102,11 +105,14 @@ function Chat({
 }: {
   id: string;
   customer?: boolean;
+  lang?: string;
+  dates?: string[];
   manual?: boolean;
   blocked?: boolean;
   items: Row[];
   reload: () => void;
 }) {
+  const [listening, listen] = useState(false);
   const [text, set] = useState(""),
     [busy, wait] = useState(false),
     [error, warn] = useState(false),
@@ -137,12 +143,24 @@ function Chat({
         ))}
         <div ref={end} />
       </div>
+      {customer && !blocked && (
+        <ChatTools
+          lang={lang || "en"}
+          dates={dates || []}
+          reply={items.findLast((m) => m.actor !== "customer")?.body}
+          draft={text}
+          busy={busy}
+          setDraft={set}
+          listening={listening}
+          listen={listen}
+        />
+      )}
       {error && <strong>Couldn’t confirm sending. Check the thread.</strong>}
       {!blocked && (manual || customer) ? (
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            if (!text.trim() || busy) return;
+            if (!text.trim() || busy || listening) return;
             wait(true);
             warn(false);
             try {
@@ -161,12 +179,16 @@ function Chat({
         >
           <input
             aria-label="Message"
+            disabled={busy || listening}
             maxLength={1500}
             value={text}
             placeholder="Write a message…"
             onChange={(e) => set(e.target.value)}
           />
-          <button disabled={busy} aria-label="Send message">
+          <button
+            disabled={busy || listening || !text.trim()}
+            aria-label="Send message"
+          >
             <Send />
           </button>
         </form>
@@ -196,6 +218,8 @@ function Customer({ id }: { id: string }) {
       <Chat
         id={id}
         customer
+        lang={d.lang}
+        dates={d.dates}
         items={d.messages || []}
         reload={refresh}
         blocked={!d.messages || d.status === "opted out"}
