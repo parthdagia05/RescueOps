@@ -17,12 +17,12 @@ Rows map assignment phases to inspectable evidence. The behavior report scores t
 |10 Brand controls|rules in engine.ts, README|isolation.test.ts verifies prepaid veto. Supported locales, display name, greeting tone and reminder windows configured per brand.|
 |11 Replays, failures and actual sandbox|tests/replay.ts, fake.ts, core.test.ts, isolation.test.ts, live.ts|Reports by split, language, reason and action. Behavioral proxies do not establish full dialogue quality or model-only performance.|
 |12 Commercial outcomes|Overview and walkthrough|Measured usage, configurable rates, scenarios and denominators. No realized savings or delivery claims.|
-|13 Bonuses|Live PIN, native script and brand controls|Tamil live write, script replay and brand test. Voice excluded.|
+|13 Bonuses|Live PIN, native scripts, brand controls, local speech and slot selection|Tamil live write, script replay, brand veto and four-language confirmation tests. Mobile test simulates speech. Real device accuracy remains unmeasured.|
 |14 Deployment, CI and documentation|Dockerfile, compose.yaml, render.yaml, CI, README, deployment|Local build, Compose restart, health and browser checks. Public hosting requires a connected account or approved tunnel. Free hosting cannot guarantee uptime.|
 |15 Demo and incident response|walkthrough|Five-minute run sheet, STOP and refusal, wrong-day containment, rollout and rollback. No external delivery network contacted.|
 
 ## Verification record
 
-Local tests passed 16/16. Compose web and worker restarted against a healthy persistent database, with HTTP health and authentication checked before and after. The restart smoke test used an empty inbox. Persisted recovery at the write boundary is tested separately with a committed action and simulated TMS. Browser checks exercised the populated local sandbox desk and mobile layout. Live HTTP evaluator checks confirmed one matching timeline event for each of the five operations on generated records. External grading and actual delivery lift remain unmeasured.
+Local tests passed 18/18. Compose web and worker restarted against a healthy persistent database, with HTTP health and authentication checked before and after. The restart smoke test used an empty inbox. Persisted recovery at the write boundary is tested separately with a committed action and simulated TMS. Browser checks exercised the populated local sandbox desk and mobile layout. Live HTTP evaluator checks confirmed one matching timeline event for each of the five operations on generated records. External grading and actual delivery lift remain unmeasured.
 
 An explicitly authorized temporary Cloudflare URL returned healthy status and 401 for the unauthenticated desk. A fresh sandbox tenant then exercised both evaluator routes over that public URL. All five timeline checks passed. The URL is intentionally absent from source control. This is point-in-time demo evidence, not a permanent hosted service.

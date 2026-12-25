@@ -15,6 +15,14 @@ Sign in at http://localhost:3100 with username **ops**. Import one sandbox AWB, 
 
 For local development use a dedicated empty PostgreSQL 17 database and set DATABASE_URL. Run npm ci, npm run build, npm start, then npm run worker in a second terminal. The web service applies migration.sql on boot. Start the worker after health succeeds. For changes to frontend assets, rebuild. Preserve the database volume and encryption key.
 
+## Customer chat
+
+Open an active customer thread and choose **Pick time**. Select a date and a time of day, review the draft and tap Send. The assistant asks for confirmation before booking. Dates follow IST and exclude Sundays. These are request options, with no guarantee of courier capacity.
+
+**Listen** reads the last support reply using a local device voice. **Speak** starts on-device dictation with an installed speech pack and microphone permission. Review or edit the transcript before sending. Audio stays on the device. The app has no cloud speech fallback. Use HTTPS or localhost. Hindi and Tamil use their respective locales. English and Hinglish use English speech support, so mixed-language accuracy may vary. Typing and slot selection work without speech support.
+
+Run `npm run build` and `node --import tsx tests/chat-browser.ts` with Chrome installed for a mobile test using simulated speech and HTTP responses.
+
 ## Understanding and policy
 
 Set MODEL_URL to a trusted OpenAI-compatible chat completions endpoint with strict JSON schema support. Set MODEL_NAME and optionally MODEL_KEY. The tested local setup uses llama-server on loopback with Qwen2.5 0.5B Instruct Q4_K_M, 4096 context, two slots and /v1/chat/completions. Docker containers require a model address reachable from inside the container. Inference receives only allowlisted words. The parser handles dates, PINs, raw address fields and confirmation locally. Schema errors, timeouts and unconfigured inference fall back to local policy. Model hints can change clarification, never authorize a write.
