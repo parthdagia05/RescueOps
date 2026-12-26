@@ -59,6 +59,8 @@ sequenceDiagram
 
 ## Data model
 
+The hosted demo also creates two single-row tables, `demo_setup` and `judge_setup`, in [demo.ts](demo.ts). They keep the two encrypted sandbox credentials separate across restarts.
+
 The [SQL migration](migration.sql) defines the keys, indexes and trigger. An AWB identifies the shipment. An NDR identifies one failed delivery event. A single shipment can have more than one event.
 
 ```mermaid

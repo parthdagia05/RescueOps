@@ -23,6 +23,16 @@ Rows map assignment phases to inspectable evidence. The behavior report scores t
 
 ## Verification record
 
+### 26 December 2026
+
+The build passed, all 21 tests ran without skips, and the local classifier replay matched all 300 supplied outcomes and required fields with simulated TMS responses. The mobile browser check passed with simulated speech and HTTP.
+
+A fresh Chrome session opened the Render desk with the private judge credentials. Health and inbox returned 200. Both evaluator routes accepted requests using existing synthetic shipments in a separate QA tenant. STOP produced zero replies. The four other operations reported that the change was unconfirmed. None of the five expected events appeared in the shipment timelines during this check.
+
+The sandbox returned HTTP 500 when creating a tenant and a sample NDR. A direct return request for a separate synthetic refusal also returned HTTP 500 with code `INTERNAL`. This check did not establish a successful live write. To retest when sandbox creation is working, follow the [live test instructions](../README.md#run-the-checks).
+
+### Earlier pilot checks
+
 Local tests passed 21/21. Compose web and worker restarted against a healthy persistent database, with HTTP health and authentication checked before and after. The restart smoke test used an empty inbox. Persisted recovery at the write boundary is tested separately with a committed action and simulated TMS. Browser checks exercised the populated local sandbox desk and mobile layout. Live HTTP evaluator checks confirmed one matching timeline event for each of the five operations on generated records. External grading and actual delivery lift remain unmeasured.
 
 An explicitly authorized temporary Cloudflare URL returned healthy status and 401 for the unauthenticated desk. A fresh sandbox tenant then exercised both evaluator routes over that public URL. All five timeline checks passed. The URL is intentionally absent from source control. This is point-in-time demo evidence, not a permanent hosted service.

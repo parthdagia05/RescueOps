@@ -6,6 +6,8 @@ I built RescueOps for the team that handles failed cash-on-delivery orders. Say 
 
 RescueOps keeps the chat and the courier's response in one place. If a request times out, the operator can check what happened before trying again. I count a confirmed booking and a delivered parcel separately. The sandbox only lets me verify the booking.
 
+> **Sandbox check, 26 Dec 2026.** The desk and chat were reachable. The courier sandbox returned HTTP 500 during testing, and I couldn't verify any of the five updates in its timeline. If a case goes to review, check the evidence before retrying. [See the test record](docs/requirements-matrix.md#verification-record).
+
 ## Test logins
 
 | Where | Username | Password |
