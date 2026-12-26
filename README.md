@@ -1,31 +1,93 @@
 # RescueOps
 
-A chat and operations desk for failed COD deliveries. One Hono service handles operator, customer and evaluator traffic. React polls PostgreSQL-backed state. A worker ingests NDRs and runs reminders and interrupted writes. Every TMS mutation goes through a committed ledger. The desk separates booking, address correction, pending payment, return and opt-out from verified delivery.
+[Open the live desk](https://rescueops-desk.onrender.com/) · [See the architecture](ARCHITECTURE.md) · [Check service health](https://rescueops-desk.onrender.com/health)
 
-## Judge walkthrough
+I built RescueOps for the team that handles failed cash-on-delivery orders. Say a customer replies “kal shaam” after missing a delivery. The desk needs to know which shipment they mean, whether tomorrow is a valid delivery day and whether the courier actually saved the booking.
 
-[Open RescueOps](https://rescueops-desk.onrender.com/) · [Check database health](https://rescueops-desk.onrender.com/health) · [View the replay report](docs/classifier-replay.md)
+RescueOps keeps the chat and the courier's response in one place. If a request times out, the operator can check what happened before trying again. I count a confirmed booking and a delivered parcel separately. The sandbox only lets me verify the booking.
 
-Allow up to a minute for the free service to wake. Sign in as **judge** using the password in the private submission. The review desk has a separate sandbox tenant shared by reviewers. Use synthetic information only.
+## Test logins
 
-1. Click **New case** and open the customer chat using ↗ next to **Take over**.
-2. Try “please try again later” and inspect the local classifier event in the desk. Select **Pick time**, choose a date and slot and send the draft. Reply **Yes** to the confirmation question.
-3. Return to the desk. Check the timeline and verified TMS action. Try **Take over** in a fresh case to send a manual reply. Open **Overview** for outcomes and costs.
+| Where | Username | Password |
+| --- | --- | --- |
+| [Live demo](https://rescueops-desk.onrender.com/) | `judge` | Use the password supplied privately with the submission. |
+| [Local desk](http://localhost:3100/) | `ops` | Use the `OPS_PASSWORD` you set in `.env`. |
+| Customer chat | No login | Open the private link from a case. Anyone with that link can reply. |
 
-The hosted demo runs a multilingual TF-IDF nearest-neighbour classifier on the server. It compares word and character features with a small hand-written index and abstains on weak or close matches. It helps choose clarification questions. Policy checks control writes. The [optional language model](docs/model-replay.md) was tested separately. No external inference service is required by the hosted demo.
+The free service can take a minute to wake up. Reviewers share a sandbox, so please use made-up details and start a fresh case.
 
-## Run with Docker
+## Try a booking in two minutes
 
-Use Node 26 for host development. For Compose, copy .env.example to .env with permissions 600. Set POSTGRES_PASSWORD to random hex, DATA_KEY to 32 random bytes encoded as 64 hex characters, OPS_PASSWORD to another strong random secret and TMS_KEY to a private **sandbox** tenant key. Use a password manager or redirect generated values directly into the private file. Keep DATA_KEY stable across restarts. Compose derives DATABASE_URL internally.
+1. Sign in as **judge**, click **New case** and open **↗** beside **Take over**. Keep both tabs open.
+2. In customer chat, type “please try again later”. Check the desk timeline to see how the app interpreted it.
+3. Choose **Pick time**, select an available date and slot, then send the draft. If asked to confirm, reply “Yes”.
+4. Go back to the desk. Look for the requested slot and the result from the transport management system (TMS). Open **Overview** to see how the case is counted.
+
+To try a manual reply, open another case and click **Take over**. Click **Resume AI** to hand it back.
+
+## Feature status
+
+| Feature | Status | What you can verify |
+| --- | --- | --- |
+| Failed delivery intake | Working | The admin worker polls open non-delivery reports (NDRs). Judges can open a fresh example. |
+| Customer chat | Working | English, Hindi, Hinglish and Tamil. The slot picker covers today through three days ahead in India, excluding Sundays. |
+| Courier updates | Sandbox | Schedule a reattempt, correct an address, request a prepaid link, confirm a return or opt out. A payment link means payment is pending. |
+| Operator controls | Working | Read the timeline, take over, resume automation and recheck an uncertain update. STOP suppresses further outreach to that contact within the tenant. |
+| Reminders and escalation | Working while awake | The worker checks due cases. Free hosting can sleep, so I can't guarantee contact within 30 minutes. |
+| Speech | Device dependent | Dictation and playback need local browser support. Typing works without them. |
+| Outcomes | Partial | Overview shows recorded actions, timing and cost estimates. External messaging, final delivery and actual savings aren't connected. |
+
+See the [requirements matrix](docs/requirements-matrix.md) for test coverage and remaining gaps.
+
+## Setup with Docker Compose
+
+You'll need Docker Compose and a private key for the [Dellivery sandbox](https://d2fx6o52qv8n2b.cloudfront.net/). Use the sandbox's `POST /v1/sandbox/tenants` to create a tenant if you don't already have one.
+
+From the repo root, copy [`.env.example`](.env.example) once. Keep your existing `.env` if you've already set it up.
+
+```sh
+cp -n .env.example .env
+chmod 600 .env
+```
+
+| Variable | What to enter |
+| --- | --- |
+| `POSTGRES_PASSWORD` | A random hex password. Compose builds the database URL for you. |
+| `DATA_KEY` | 32 random bytes encoded as 64 hex characters. Keep this key across restarts so saved cases stay readable. |
+| `OPS_PASSWORD` | A separate strong password for the local desk. |
+| `TMS_KEY` | Your private sandbox API key. |
+
+Generate each secret separately. Keep the values in your local `.env` and out of Git. Set `LOCAL_CLASSIFIER=true` to use the same classifier as the live desk. Leave `POLL_ENABLED=false` to import one shipment at a time.
 
 ```sh
 docker compose up --build -d
 curl -fsS http://localhost:3100/health
 ```
 
-Sign in at http://localhost:3100 with username **ops**. Import one sandbox AWB, then open the arrow beside Take over to chat as the customer in another tab. Messages and evidence refresh automatically. Polling the entire open feed is opt-in with POLL_ENABLED=true. This creates in-app threads only. EVAL_ENABLED=true exposes the two synchronous evaluator routes. Enable it only during a controlled evaluation. Never paste the sandbox key into the desk search.
+Once health returns `{"ok":true}`, sign in as **ops** and import a sandbox shipment using its air waybill number (AWB). Use **↗** to open the customer side.
 
-For local development use a dedicated empty PostgreSQL 17 database and set DATABASE_URL. Run npm ci, npm run build, npm start, then npm run worker in a second terminal. The web service applies migration.sql on boot. Start the worker after health succeeds. For changes to frontend assets, rebuild. Preserve the database volume and encryption key.
+### Run without Docker
+
+Use Node.js 26 and an empty PostgreSQL 17 database. Set `DATABASE_URL` in `.env` to that database instead of the Compose hostname. Keep the same app settings.
+
+```sh
+npm ci
+npm run build
+npm start
+```
+
+The web server applies [migration.sql](migration.sql) at startup. Once health passes, run `npm run worker` in a second terminal. Rebuild after changing frontend files.
+
+## Evaluator and TMS operations
+
+Set `EVAL_ENABLED=true` for a controlled sandbox evaluation. These routes accept requests without a desk login. Disable them after grading.
+
+| POST route | Request | Response |
+| --- | --- | --- |
+| `/api/eval/conversations` | `awb`, `tms_api_key` | `conversation_id`, `messages` |
+| `/api/eval/conversations/{id}/messages` | `text` | `messages` |
+
+The TMS write paths end in `reattempt`, `address`, `payment-mode`, `rto` and `opt-out`. See the [HTTP examples](docs/api.md) and [sandbox contract](docs/tms-contract.md) for payloads and expected results.
 
 ## Customer chat
 
@@ -58,7 +120,7 @@ Use an isolated database. Tests persist synthetic rows under separate tenant fin
 
 ## Review guide
 
-Read [discovery](docs/discovery.md), [data census](docs/dataset-analysis.md), [TMS contract](docs/tms-contract.md), [architecture](docs/architecture.md), [plan](docs/implementation-plan.md), [requirements and gaps](docs/requirements-matrix.md), [replay results](docs/evaluation-report.md), [deployment](docs/deployment.md), [API](docs/api.md) and [walkthrough](docs/walkthrough.md).
+Read [discovery](docs/discovery.md), [data census](docs/dataset-analysis.md), [TMS contract](docs/tms-contract.md), [architecture](ARCHITECTURE.md), [plan](docs/implementation-plan.md), [requirements and gaps](docs/requirements-matrix.md), [replay results](docs/evaluation-report.md), [deployment](docs/deployment.md), [API](docs/api.md) and [walkthrough](docs/walkthrough.md).
 
 Pilot only. A posted message does not establish receipt. No external customer channel or final delivery feed is connected. Do not use these results as a realized rescue rate.
 
